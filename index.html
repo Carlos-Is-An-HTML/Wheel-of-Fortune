@@ -7,8 +7,9 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#120d26;--fg:#f1ecff;--card:#1d1640;--line:#3a2f6b;--gold:#ffc83d;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#120d26;--fg:#f1ecff;--card:#1d1640;--line:#3a2f6b;--gold:#ffc83d;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 14px 40px;overflow-x:hidden}
-h1{font-size:1.5rem;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px 14px 40px;overflow-x:hidden}
+header{width:min(920px,100%);display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px}
+h1{font-size:1.35rem;margin:0;font-weight:850;letter-spacing:-.03em}
 #stage{width:min(920px,100%)}
 #stage.shake{animation:shake .7s}
 @keyframes shake{10%,90%{transform:translate(-3px,2px)}20%,80%{transform:translate(5px,-3px)}30%,50%,70%{transform:translate(-8px,4px)}40%,60%{transform:translate(8px,-4px)}}
@@ -33,11 +34,18 @@ h1{font-size:1.5rem;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
 #go{display:block;margin:12px auto 6px;font-weight:800;font-size:1.15rem;font-family:inherit;padding:14px 48px;border:0;border-radius:99px;background:linear-gradient(135deg,#ff4fd8,#ffb400);color:#25103a;cursor:pointer;box-shadow:0 6px 0 #8c2a7a,0 10px 24px #0005;transition:transform .08s,box-shadow .08s}
 #go:active:not(:disabled){transform:translateY(5px);box-shadow:0 1px 0 #8c2a7a}
 #go:disabled{opacity:.6;cursor:default}
-#sp{display:flex;align-items:center;justify-content:center;gap:16px;margin:18px 0 0}
-#sp button{width:44px;height:44px;border-radius:50%;font-size:1.5rem;font-weight:800;font-family:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+#sp{display:flex;align-items:center;gap:8px;margin:0;padding:6px 8px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 12px #0000000a}
+#sp button{width:30px;height:30px;border-radius:9px;font-size:1.15rem;font-weight:750;font-family:inherit;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
 #sp button:disabled{opacity:.4;cursor:default}
-#sp div{min-width:70px;text-align:center;font-size:1.8rem;font-weight:800;line-height:1}
-#sp small{display:block;font-size:.75rem;font-weight:500;opacity:.7;margin-top:2px}
+#sp div{min-width:42px;text-align:center;font-size:1.15rem;font-weight:850;line-height:1}
+#sp small{display:block;font-size:.65rem;font-weight:600;opacity:.65;margin-top:2px}
+#go{margin:18px auto 8px}
+.card{box-shadow:0 5px 18px #00000008}
+#income{width:min(520px,100%);margin-top:18px}
+#listCard{width:min(520px,100%);margin-top:12px}
+#vp{height:clamp(160px,32vw,210px);border-radius:20px}
+#go{padding:14px 56px;border-radius:14px;box-shadow:0 4px 0 #8c2a7a,0 8px 20px #00000018}
+@media(max-width:420px){header{margin-bottom:16px}h1{font-size:1.2rem}#sp{gap:5px;padding:5px}#sp button{width:28px;height:28px}}
 #go:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #res{min-height:3.2rem;text-align:center;font-size:1.6rem;font-weight:800}
 #res small{display:block;font-size:.85rem;font-weight:500;opacity:.75}
@@ -70,17 +78,28 @@ h1{font-size:1.5rem;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
 @media(prefers-reduced-motion:reduce){#stage.shake{animation:none}.c.win,.c.ex,.c.ex.win{animation:none}}
 </style></head>
 <body>
-<h1>Odds Spinner</h1>
+<header>
+  <h1>Odds Spinner</h1>
+  <div id="sp"><button id="sub" aria-label="Remove one spin">−</button><div><span id="cnt">0</span><small>SPINS</small></div><button id="plus" aria-label="Add one spin">+</button></div>
+</header>
 <div id="stage"><div id="vp"><div id="strip"></div><div id="mk"></div></div></div>
-<div id="sp"><button id="sub" aria-label="Fewer spins">−</button><div><span id="cnt">0</span><small>spins</small></div><button id="plus" aria-label="More spins">+</button></div>
+<div class="card" id="income">
+  <b>Passive spin income</b>
+  <div class="row" style="margin:10px 0 4px">
+    <label for="rate" style="flex:1">Spins per minute</label>
+    <input id="rate" type="number" min="0" max="60" step="0.1" value="0.5" style="width:100px">
+  </div>
+  <p class="hint" id="incomeStatus">+0.5 spins/min · next spin in 2:00</p>
+  <p class="hint">Spins are added to your balance automatically. The wheel only spins when you press SPIN.</p>
+</div>
 <button id="go">NO SPINS</button>
 <div id="res">Add spins with +, then spin.</div>
-<div class="card"><div id="list"></div><button id="add">Add option</button>
+<div class="card" id="listCard"><div id="list"></div><button id="add">Add option</button>
 <p class="hint">Weights are relative: 10 and 90 means 10% and 90%. Epic or better (20% or less) sets off the big show, and Exotic (1% or less, down to 0.1%) goes all out.</p></div>
 <canvas id="fx"></canvas><div id="fl"></div><div id="ban"></div>
 <script>
 const TAU=Math.PI*2,$=id=>document.getElementById(id);
-let opts=[{n:"Yes",w:10},{n:"No",w:90}],busy=false,AC=null,prev=null,tx=0,spins=0;
+let opts=[{n:"Yes",w:10},{n:"No",w:90}],busy=false,AC=null,prev=null,tx=0,spins=0,spinProgress=0,lastIncome=Date.now();
 const CW=112,ST=122,N=52,CNT=60;
 const wt=o=>Math.max(0,+o.w||0),tot=()=>opts.reduce((a,o)=>a+wt(o),0);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -144,7 +163,26 @@ function celebrate(name,tk,pct){fxSize();const b=$("vp").getBoundingClientRect()
  if(ex){for(let i=0;i<8;i++)setTimeout(()=>{ring.push({x:cx,y:cy,r:20,v:10+i*2,a:1});burst(Math.random()*innerWidth,innerHeight*.3,120,16);go()},1200+i*350);[1568,1760,2093,2349,2637].forEach((f,i)=>tone(f,.6,"sawtooth",.1,1+i*.12))}
  tone(1568,.9,"triangle",.18,.6);go();if(navigator.vibrate)try{navigator.vibrate([80,40,80,40,200])}catch(e){}}
 addEventListener("resize",()=>{fxSize();if(!busy)idle()});
-function upd(){$("cnt").textContent=spins;$("go").disabled=busy||spins<1;$("go").textContent=spins<1?"NO SPINS":"SPIN";$("sub").disabled=spins<1}
+function upd(){
+ $("cnt").textContent=spins;
+ $("go").disabled=busy||spins<1;
+ $("go").textContent=spins<1?"NO SPINS":"SPIN";
+ $("sub").disabled=spins<1;
+}
+function incomeTick(){
+ const now=Date.now(),elapsed=Math.max(0,(now-lastIncome)/60000);lastIncome=now;
+ const rate=Math.max(0,Math.min(60,Number($("rate").value)||0));
+ spinProgress+=elapsed*rate;
+ const earned=Math.floor(spinProgress+1e-9);
+ if(earned>0){const added=Math.min(earned,99-spins);spins+=added;spinProgress-=earned;if(spins>=99)spinProgress=0;upd()}
+ const remaining=rate>0?(1-spinProgress)/rate*60:0;
+ const mins=Math.floor(remaining/60),secs=Math.ceil(remaining%60);
+ $("incomeStatus").textContent=rate>0
+   ?`+${rate} spins/min · next spin in ${mins}:${String(secs).padStart(2,"0")}`
+   :"Income paused · set a rate above 0 to earn spins.";
+}
+$("rate").addEventListener("input",()=>{lastIncome=Date.now();incomeTick()});
+setInterval(incomeTick,250);
 $("plus").onclick=()=>{spins=Math.min(99,spins+1);upd()};
 $("sub").onclick=()=>{spins=Math.max(0,spins-1);upd()};
 render();idle();fxSize();upd();
