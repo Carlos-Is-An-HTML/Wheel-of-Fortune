@@ -87,10 +87,10 @@ h1{font-size:1.35rem;margin:0;font-weight:850;letter-spacing:-.03em}
   <b>Passive spin income</b>
   <div class="row" style="margin:10px 0 4px">
     <label for="rate" style="flex:1">Spins per minute</label>
-    <input id="rate" type="number" min="0" max="60" step="0.1" value="0.5" style="width:100px">
+    <input id="rate" type="number" min="0" max="60" step="0.01" value="0.50" style="width:100px">
   </div>
-  <p class="hint" id="incomeStatus">+0.5 spins/min · next spin in 2:00</p>
-  <p class="hint">Spins are added to your balance automatically. The wheel only spins when you press SPIN.</p>
+  <p class="hint" id="incomeStatus">Income: +0.50 spins/min</p>
+  <p class="hint">Your top balance increases automatically. Press SPIN whenever you want to use a spin.</p>
 </div>
 <button id="go">NO SPINS</button>
 <div id="res">Add spins with +, then spin.</div>
@@ -164,7 +164,7 @@ function celebrate(name,tk,pct){fxSize();const b=$("vp").getBoundingClientRect()
  tone(1568,.9,"triangle",.18,.6);go();if(navigator.vibrate)try{navigator.vibrate([80,40,80,40,200])}catch(e){}}
 addEventListener("resize",()=>{fxSize();if(!busy)idle()});
 function upd(){
- $("cnt").textContent=spins;
+ $("cnt").textContent=spins.toFixed(2);
  $("go").disabled=busy||spins<1;
  $("go").textContent=spins<1?"NO SPINS":"SPIN";
  $("sub").disabled=spins<1;
@@ -172,17 +172,12 @@ function upd(){
 function incomeTick(){
  const now=Date.now(),elapsed=Math.max(0,(now-lastIncome)/60000);lastIncome=now;
  const rate=Math.max(0,Math.min(60,Number($("rate").value)||0));
- spinProgress+=elapsed*rate;
- const earned=Math.floor(spinProgress+1e-9);
- if(earned>0){const added=Math.min(earned,99-spins);spins+=added;spinProgress-=earned;if(spins>=99)spinProgress=0;upd()}
- const remaining=rate>0?(1-spinProgress)/rate*60:0;
- const mins=Math.floor(remaining/60),secs=Math.ceil(remaining%60);
- $("incomeStatus").textContent=rate>0
-   ?`+${rate} spins/min · next spin in ${mins}:${String(secs).padStart(2,"0")}`
-   :"Income paused · set a rate above 0 to earn spins.";
+ spins=Math.min(99,spins+elapsed*rate);
+ upd();
+ $("incomeStatus").textContent=`Income: +${rate.toFixed(2)} spins/min`;
 }
 $("rate").addEventListener("input",()=>{lastIncome=Date.now();incomeTick()});
-setInterval(incomeTick,250);
+setInterval(incomeTick,1000);
 $("plus").onclick=()=>{spins=Math.min(99,spins+1);upd()};
 $("sub").onclick=()=>{spins=Math.max(0,spins-1);upd()};
 render();idle();fxSize();upd();
