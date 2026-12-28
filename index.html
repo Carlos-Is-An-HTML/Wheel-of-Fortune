@@ -121,6 +121,8 @@ document.addEventListener("pointerdown",e=>{
  if(busy||!tot())return;
  cancelSecretHold();
  secretHoldPointer=e.pointerId;
+ // Capture the pointer so moving your finger across the screen doesn't lose the hold.
+ try{e.target.setPointerCapture(e.pointerId)}catch(_){}
  secretHoldTimer=setTimeout(()=>{
   if(secretHoldPointer===null||busy||!tot())return;
   gestureForceRare=true;secretHoldTimer=null;
@@ -131,9 +133,8 @@ document.addEventListener("pointerdown",e=>{
 document.addEventListener("pointerup",e=>{
  if(secretHoldPointer===e.pointerId)cancelSecretHold();
 },true);
-document.addEventListener("pointercancel",e=>{
- if(secretHoldPointer===e.pointerId)cancelSecretHold();
-},true);
+// Ignore pointercancel: touch movement/gesture handling can emit it even while
+// the finger is still down. Pointer capture keeps tracking until pointerup.
 window.addEventListener("blur",cancelSecretHold);
 function setTx(x){tx=x;$("strip").style.transform=`translateX(${x}px)`}
 function cardHTML(i){const T=tier(share(i));return `<div class="c${T.k==="Exotic"?" ex":""}" style="--tc:${T.c}"><span class="tl">${T.k}</span><b>${esc(opts[i].n)}</b><em>${pc(share(i))}</em></div>`}
