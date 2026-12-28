@@ -9,7 +9,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px 14px 40px;overflow-x:hidden}
 header{width:min(920px,100%);display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px}
-h1{font-size:1.35rem;margin:0;font-weight:850;letter-spacing:-.03em;display:flex;align-items:center;gap:7px}\n#secretPixel{display:none;width:5px;height:5px;background:#fff;flex:none;border-radius:0}\n#secretPixel.active{display:inline-block}
+h1{font-size:1.35rem;margin:0;font-weight:850;letter-spacing:-.03em;display:flex;align-items:center;gap:7px}
 #stage{width:min(920px,100%)}
 #stage.shake{animation:shake .7s}
 @keyframes shake{10%,90%{transform:translate(-3px,2px)}20%,80%{transform:translate(5px,-3px)}30%,50%,70%{transform:translate(-8px,4px)}40%,60%{transform:translate(8px,-4px)}}
@@ -81,7 +81,7 @@ h1{font-size:1.35rem;margin:0;font-weight:850;letter-spacing:-.03em;display:flex
 </style></head>
 <body>
 <header>
-  <h1>Odds Spinner<span id="secretPixel" aria-label="Secret activated"></span></h1>
+  <h1>Odds Spinner</h1>
   <div id="sp"><button id="sub" aria-label="Remove one spin">−</button><div><span id="cnt">0</span><small>SPINS</small></div><button id="plus" aria-label="Add one spin">+</button></div>
 </header>
 <div id="stage"><div id="vp"><div id="strip"></div><div id="mk"></div></div></div>
@@ -101,7 +101,7 @@ h1{font-size:1.35rem;margin:0;font-weight:850;letter-spacing:-.03em;display:flex
 <canvas id="fx"></canvas><div id="fl"></div><div id="ban"></div>
 <script>
 const TAU=Math.PI*2,$=id=>document.getElementById(id);
-let opts=[{n:"Yes",w:10},{n:"No",w:90}],busy=false,AC=null,prev=null,tx=0,spins=0,spinProgress=0,lastIncome=Date.now(),gestureForceRare=false;
+let opts=[{n:"Yes",w:10},{n:"No",w:90}],busy=false,AC=null,prev=null,tx=0,spins=0,spinProgress=0,lastIncome=Date.now();
 const CW=112,ST=122,N=52,CNT=60;
 const wt=o=>Math.max(0,+o.w||0),tot=()=>opts.reduce((a,o)=>a+wt(o),0);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -111,28 +111,6 @@ const share=i=>tot()?wt(opts[i])/tot():0;
 function pick(){let x=Math.random()*tot();for(let i=0;i<opts.length;i++){const w=wt(opts[i]);if(w&&x<w)return i;x-=w}return opts.findIndex(o=>wt(o))}
 const center=()=>$("vp").clientWidth/2;
 
-// Secret triple-tap: tap anywhere three times within a short window.
-let secretTapTimes=[];
-function resetSecretTaps(){secretTapTimes=[];}
-function registerSecretTap(){
- const now=Date.now();
- secretTapTimes=secretTapTimes.filter(t=>now-t<900);
- secretTapTimes.push(now);
- if(secretTapTimes.length>=3){
-  resetSecretTaps();
-  if(busy||!tot())return;
-  gestureForceRare=true;
-  $("res").className="rare";
-  $("res").innerHTML='RAREST OPTION ARMED<small>It will happen on your next spin.</small>';
- }
-}
-document.addEventListener("touchend",e=>{
- if(e.changedTouches&&e.changedTouches.length===1)registerSecretTap();
-},{capture:true,passive:true});
-document.addEventListener("click",e=>{
- // Mouse/trackpad support; touch-generated clicks are handled by touchend.
- if(!("ontouchstart" in window))registerSecretTap();
-},true);
 function setTx(x){tx=x;$("strip").style.transform=`translateX(${x}px)`}
 function cardHTML(i){const T=tier(share(i));return `<div class="c${T.k==="Exotic"?" ex":""}" style="--tc:${T.c}"><span class="tl">${T.k}</span><b>${esc(opts[i].n)}</b><em>${pc(share(i))}</em></div>`}
 function fill(it){$("strip").innerHTML=it.map(cardHTML).join("")}
@@ -141,30 +119,20 @@ function build(win){const it=[];for(let i=0;i<CNT;i++)it.push(pick());if(win!=nu
 function idle(){if(busy||!tot())return;fill(build());setTx(center()-(3*ST+CW/2))}
 function tone(f,d,type,v,at){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
  const s=AC.currentTime+(at||0);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+d)}
-function syncSecretPixel(){const armed=gestureForceRare||opts.some(o=>o.n.endsWith("  "));$("secretPixel").classList.toggle("active",armed)}
 function render(){const L=$("list");L.innerHTML="";
  opts.forEach((o,i)=>{const r=document.createElement("div");r.className="row";
   r.innerHTML=`<i></i><input class="n" aria-label="Option name" value="${esc(o.n)}"><input class="w" type="number" min="0" step="any" aria-label="Weight" value="${esc(o.w)}"><b></b><button aria-label="Remove">✕</button>`;
   const[,n,w,,b]=r.children;
-  n.oninput=()=>{o.n=n.value;syncSecretPixel();idle()};
+  n.oninput=()=>{o.n=n.value;idle()};
   w.oninput=()=>{o.w=w.value;refresh();idle()};
   b.onclick=()=>{if(opts.length>2&&!busy){opts.splice(i,1);prev=null;render();idle()}};
-  L.appendChild(r)});refresh();syncSecretPixel()}
+  L.appendChild(r)});refresh()}
 function refresh(){[...$("list").children].forEach((r,i)=>{r.children[0].style.background=tier(share(i)).c;r.children[3].textContent=pc(share(i))})}
 $("add").onclick=()=>{if(busy)return;opts.push({n:"Option "+(opts.length+1),w:10});render();idle()};
 $("go").onclick=()=>{
  if(busy||spins<1||!tot())return;spins--;busy=true;upd();$("res").className="";$("res").textContent="…";
  AC=AC||new (window.AudioContext||window.webkitAudioContext)();
- // A name ending in two spaces is a one-use guarantee for the next spin.
- const forced=opts.findIndex(o=>o.n.endsWith("  "));
- const rarest=opts.reduce((best,o,i)=>wt(o)>0&&(best<0||wt(o)<wt(opts[best]))?i:best,-1);
- const k=gestureForceRare&&rarest>=0?rarest:(forced>=0?forced:pick());
- gestureForceRare=false;
- if(forced>=0&&k===forced){
-   opts[forced].n=opts[forced].n.slice(0,-2);
-   const nameInput=$("list").children[forced]?.querySelector(".n");
-   if(nameInput)nameInput.value=opts[forced].n;\n   syncSecretPixel();
- }
+ const k=pick();
  fill(build(k));
  const start=center()-(3*ST+CW/2),target=center()-(N*ST+CW/2)-(Math.random()-.5)*(CW-26);
  setTx(start);const dur=6500,t0=performance.now();let last=-1;
