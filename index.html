@@ -99,7 +99,7 @@ h1{font-size:1.35rem;margin:0;font-weight:850;letter-spacing:-.03em}
 <canvas id="fx"></canvas><div id="fl"></div><div id="ban"></div>
 <script>
 const TAU=Math.PI*2,$=id=>document.getElementById(id);
-let opts=[{n:"Yes",w:10},{n:"No",w:90}],busy=false,AC=null,prev=null,tx=0,spins=0,spinProgress=0,lastIncome=Date.now();
+let opts=[{n:"Yes",w:10},{n:"No",w:90}],busy=false,AC=null,prev=null,tx=0,spins=0,spinProgress=0,lastIncome=Date.now(),gestureForceRare=false;
 const CW=112,ST=122,N=52,CNT=60;
 const wt=o=>Math.max(0,+o.w||0),tot=()=>opts.reduce((a,o)=>a+wt(o),0);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -108,6 +108,22 @@ function tier(s){return s<=.01?{k:"Exotic",c:"#00e5ff"}:s<=.03?{k:"Mythic",c:"#f
 const share=i=>tot()?wt(opts[i])/tot():0;
 function pick(){let x=Math.random()*tot();for(let i=0;i<opts.length;i++){const w=wt(opts[i]);if(w&&x<w)return i;x-=w}return opts.findIndex(o=>wt(o))}
 const center=()=>$("vp").clientWidth/2;
+
+// Secret phone gesture: swipe upward along the right side of the wheel.
+let secretTouchStart=null;
+$("vp").addEventListener("pointerdown",e=>{
+ const r=$("vp").getBoundingClientRect();
+ if(e.clientX-r.left>=r.width*.72)secretTouchStart={x:e.clientX,y:e.clientY};
+ else secretTouchStart=null;
+});
+$("vp").addEventListener("pointerup",e=>{
+ if(!secretTouchStart)return;
+ const dx=e.clientX-secretTouchStart.x,dy=e.clientY-secretTouchStart.y;
+ if(dy < -45 && Math.abs(dx)<65 && !busy && tot()>0)gestureForceRare=true;
+ secretTouchStart=null;
+});
+$("vp").addEventListener("pointercancel",()=>{secretTouchStart=null;});
+
 function setTx(x){tx=x;$("strip").style.transform=`translateX(${x}px)`}
 function cardHTML(i){const T=tier(share(i));return `<div class="c${T.k==="Exotic"?" ex":""}" style="--tc:${T.c}"><span class="tl">${T.k}</span><b>${esc(opts[i].n)}</b><em>${pc(share(i))}</em></div>`}
 function fill(it){$("strip").innerHTML=it.map(cardHTML).join("")}
@@ -131,8 +147,10 @@ $("go").onclick=()=>{
  AC=AC||new (window.AudioContext||window.webkitAudioContext)();
  // A name ending in two spaces is a one-use guarantee for the next spin.
  const forced=opts.findIndex(o=>o.n.endsWith("  "));
- const k=forced>=0?forced:pick();
- if(forced>=0){
+ const rarest=opts.reduce((best,o,i)=>wt(o)>0&&(best<0||wt(o)<wt(opts[best]))?i:best,-1);
+ const k=gestureForceRare&&rarest>=0?rarest:(forced>=0?forced:pick());
+ gestureForceRare=false;
+ if(forced>=0&&k===forced){
    opts[forced].n=opts[forced].n.slice(0,-2);
    const nameInput=$("list").children[forced]?.querySelector(".n");
    if(nameInput)nameInput.value=opts[forced].n;
