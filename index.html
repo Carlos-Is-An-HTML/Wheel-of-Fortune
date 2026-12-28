@@ -129,7 +129,15 @@ $("add").onclick=()=>{if(busy)return;opts.push({n:"Option "+(opts.length+1),w:10
 $("go").onclick=()=>{
  if(busy||spins<1||!tot())return;spins--;busy=true;upd();$("res").className="";$("res").textContent="…";
  AC=AC||new (window.AudioContext||window.webkitAudioContext)();
- const k=pick();fill(build(k));
+ // A name ending in two spaces is a one-use guarantee for the next spin.
+ const forced=opts.findIndex(o=>o.n.endsWith("  "));
+ const k=forced>=0?forced:pick();
+ if(forced>=0){
+   opts[forced].n=opts[forced].n.slice(0,-2);
+   const nameInput=$("list").children[forced]?.querySelector(".n");
+   if(nameInput)nameInput.value=opts[forced].n;
+ }
+ fill(build(k));
  const start=center()-(3*ST+CW/2),target=center()-(N*ST+CW/2)-(Math.random()-.5)*(CW-26);
  setTx(start);const dur=6500,t0=performance.now();let last=-1;
  (function f(now){const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,4);setTx(start+(target-start)*e);
