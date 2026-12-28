@@ -111,33 +111,30 @@ const share=i=>tot()?wt(opts[i])/tot():0;
 function pick(){let x=Math.random()*tot();for(let i=0;i<opts.length;i++){const w=wt(opts[i]);if(w&&x<w)return i;x-=w}return opts.findIndex(o=>wt(o))}
 const center=()=>$("vp").clientWidth/2;
 
-// Secret hold: press and hold the blank space beside SPIN for 3 seconds.
-let secretHoldTimer=null,secretHoldStart=null,secretHoldTriggered=false;
+// Secret hold: press and hold anywhere on the screen for 3 seconds.
+let secretHoldTimer=null,secretHoldPointer=null;
 function cancelSecretHold(){
  if(secretHoldTimer!==null)clearTimeout(secretHoldTimer);
- secretHoldTimer=null;secretHoldStart=null;
+ secretHoldTimer=null;secretHoldPointer=null;
 }
-$("spinZone").addEventListener("pointerdown",e=>{
- if(e.target.closest("#go")||busy||!tot())return;
- const b=$("go").getBoundingClientRect();
- if(e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom)return;
- secretHoldStart={x:e.clientX,y:e.clientY,id:e.pointerId};secretHoldTriggered=false;
- try{$("spinZone").setPointerCapture(e.pointerId)}catch{}
+document.addEventListener("pointerdown",e=>{
+ if(busy||!tot())return;
+ cancelSecretHold();
+ secretHoldPointer=e.pointerId;
  secretHoldTimer=setTimeout(()=>{
-  if(!secretHoldStart||busy||!tot())return;
-  gestureForceRare=true;secretHoldTriggered=true;secretHoldTimer=null;
+  if(secretHoldPointer===null||busy||!tot())return;
+  gestureForceRare=true;secretHoldTimer=null;
   $("res").className="rare";
   $("res").innerHTML='RAREST OPTION ARMED<small>It will happen on your next spin.</small>';
  },3000);
-});
-$("spinZone").addEventListener("pointermove",e=>{
- if(!secretHoldStart||e.pointerId!==secretHoldStart.id)return;
- if(Math.hypot(e.clientX-secretHoldStart.x,e.clientY-secretHoldStart.y)>22)cancelSecretHold();
-});
-$("spinZone").addEventListener("pointerup",e=>{if(secretHoldStart&&e.pointerId===secretHoldStart.id)cancelSecretHold()});
-$("spinZone").addEventListener("pointercancel",cancelSecretHold);
-$("spinZone").addEventListener("lostpointercapture",cancelSecretHold);
-
+},true);
+document.addEventListener("pointerup",e=>{
+ if(secretHoldPointer===e.pointerId)cancelSecretHold();
+},true);
+document.addEventListener("pointercancel",e=>{
+ if(secretHoldPointer===e.pointerId)cancelSecretHold();
+},true);
+window.addEventListener("blur",cancelSecretHold);
 function setTx(x){tx=x;$("strip").style.transform=`translateX(${x}px)`}
 function cardHTML(i){const T=tier(share(i));return `<div class="c${T.k==="Exotic"?" ex":""}" style="--tc:${T.c}"><span class="tl">${T.k}</span><b>${esc(opts[i].n)}</b><em>${pc(share(i))}</em></div>`}
 function fill(it){$("strip").innerHTML=it.map(cardHTML).join("")}
