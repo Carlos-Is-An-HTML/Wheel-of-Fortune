@@ -111,30 +111,36 @@ const share=i=>tot()?wt(opts[i])/tot():0;
 function pick(){let x=Math.random()*tot();for(let i=0;i<opts.length;i++){const w=wt(opts[i]);if(w&&x<w)return i;x-=w}return opts.findIndex(o=>wt(o))}
 const center=()=>$("vp").clientWidth/2;
 
-// Secret hold: press and hold anywhere on the screen for 3 seconds.
-let secretHoldTimer=null,secretHoldPointer=null;
+// Secret hold: keep one finger down anywhere for 3 seconds.
+// Touch events are used on phones; moving the finger does not cancel the timer.
+let secretHoldTimer=null,secretHoldActive=false;
 function cancelSecretHold(){
  if(secretHoldTimer!==null)clearTimeout(secretHoldTimer);
- secretHoldTimer=null;secretHoldPointer=null;
+ secretHoldTimer=null;secretHoldActive=false;
 }
-document.addEventListener("pointerdown",e=>{
- if(busy||!tot())return;
- cancelSecretHold();
- secretHoldPointer=e.pointerId;
- // Capture the pointer so moving your finger across the screen doesn't lose the hold.
- try{e.target.setPointerCapture(e.pointerId)}catch(_){}
+function startSecretHold(){
+ if(busy||!tot()||secretHoldActive)return;
+ secretHoldActive=true;
  secretHoldTimer=setTimeout(()=>{
-  if(secretHoldPointer===null||busy||!tot())return;
+  if(!secretHoldActive||busy||!tot())return;
   gestureForceRare=true;secretHoldTimer=null;
   $("res").className="rare";
   $("res").innerHTML='RAREST OPTION ARMED<small>It will happen on your next spin.</small>';
  },3000);
+}
+document.addEventListener("touchstart",e=>{
+ if(e.touches.length===1)startSecretHold();
+},{capture:true,passive:true});
+document.addEventListener("touchend",e=>{
+ if(e.touches.length===0)cancelSecretHold();
+},{capture:true,passive:true});
+// Ignore touchmove and touchcancel so sliding your finger does not interrupt it.
+document.addEventListener("pointerdown",e=>{
+ if(e.pointerType!=="touch")startSecretHold();
 },true);
 document.addEventListener("pointerup",e=>{
- if(secretHoldPointer===e.pointerId)cancelSecretHold();
+ if(e.pointerType!=="touch")cancelSecretHold();
 },true);
-// Ignore pointercancel: touch movement/gesture handling can emit it even while
-// the finger is still down. Pointer capture keeps tracking until pointerup.
 window.addEventListener("blur",cancelSecretHold);
 function setTx(x){tx=x;$("strip").style.transform=`translateX(${x}px)`}
 function cardHTML(i){const T=tier(share(i));return `<div class="c${T.k==="Exotic"?" ex":""}" style="--tc:${T.c}"><span class="tl">${T.k}</span><b>${esc(opts[i].n)}</b><em>${pc(share(i))}</em></div>`}
