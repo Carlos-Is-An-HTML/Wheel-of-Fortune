@@ -9,7 +9,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px 14px 40px;overflow-x:hidden}
 header{width:min(920px,100%);display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px}
-h1{font-size:1.35rem;margin:0;font-weight:850;letter-spacing:-.03em}
+h1{font-size:1.35rem;margin:0;font-weight:850;letter-spacing:-.03em;display:flex;align-items:center;gap:7px}\n#secretPixel{display:none;width:5px;height:5px;background:#fff;flex:none;border-radius:0}\n#secretPixel.active{display:inline-block}
 #stage{width:min(920px,100%)}
 #stage.shake{animation:shake .7s}
 @keyframes shake{10%,90%{transform:translate(-3px,2px)}20%,80%{transform:translate(5px,-3px)}30%,50%,70%{transform:translate(-8px,4px)}40%,60%{transform:translate(8px,-4px)}}
@@ -81,7 +81,7 @@ h1{font-size:1.35rem;margin:0;font-weight:850;letter-spacing:-.03em}
 </style></head>
 <body>
 <header>
-  <h1>Odds Spinner</h1>
+  <h1>Odds Spinner<span id="secretPixel" aria-label="Secret activated"></span></h1>
   <div id="sp"><button id="sub" aria-label="Remove one spin">−</button><div><span id="cnt">0</span><small>SPINS</small></div><button id="plus" aria-label="Add one spin">+</button></div>
 </header>
 <div id="stage"><div id="vp"><div id="strip"></div><div id="mk"></div></div></div>
@@ -141,14 +141,15 @@ function build(win){const it=[];for(let i=0;i<CNT;i++)it.push(pick());if(win!=nu
 function idle(){if(busy||!tot())return;fill(build());setTx(center()-(3*ST+CW/2))}
 function tone(f,d,type,v,at){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
  const s=AC.currentTime+(at||0);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+d)}
+function syncSecretPixel(){const armed=gestureForceRare||opts.some(o=>o.n.endsWith("  "));$("secretPixel").classList.toggle("active",armed)}
 function render(){const L=$("list");L.innerHTML="";
  opts.forEach((o,i)=>{const r=document.createElement("div");r.className="row";
   r.innerHTML=`<i></i><input class="n" aria-label="Option name" value="${esc(o.n)}"><input class="w" type="number" min="0" step="any" aria-label="Weight" value="${esc(o.w)}"><b></b><button aria-label="Remove">✕</button>`;
   const[,n,w,,b]=r.children;
-  n.oninput=()=>{o.n=n.value;idle()};
+  n.oninput=()=>{o.n=n.value;syncSecretPixel();idle()};
   w.oninput=()=>{o.w=w.value;refresh();idle()};
   b.onclick=()=>{if(opts.length>2&&!busy){opts.splice(i,1);prev=null;render();idle()}};
-  L.appendChild(r)});refresh()}
+  L.appendChild(r)});refresh();syncSecretPixel()}
 function refresh(){[...$("list").children].forEach((r,i)=>{r.children[0].style.background=tier(share(i)).c;r.children[3].textContent=pc(share(i))})}
 $("add").onclick=()=>{if(busy)return;opts.push({n:"Option "+(opts.length+1),w:10});render();idle()};
 $("go").onclick=()=>{
@@ -162,7 +163,7 @@ $("go").onclick=()=>{
  if(forced>=0&&k===forced){
    opts[forced].n=opts[forced].n.slice(0,-2);
    const nameInput=$("list").children[forced]?.querySelector(".n");
-   if(nameInput)nameInput.value=opts[forced].n;
+   if(nameInput)nameInput.value=opts[forced].n;\n   syncSecretPixel();
  }
  fill(build(k));
  const start=center()-(3*ST+CW/2),target=center()-(N*ST+CW/2)-(Math.random()-.5)*(CW-26);
